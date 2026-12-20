@@ -4,8 +4,6 @@
  * <scene-presets-more-info> element + Lovelace card ("custom:scene-presets-more-info-card")
  * that lists all presets from Hypfer/hass-scene_presets and applies them to a single
  * light / light group. Styled to sit alongside the native light more-info controls.
- *
- * Also injects itself into the native light more-info dialog (see bottom of file).
  */
 
 const DOMAIN = "scene_presets";
@@ -718,74 +716,3 @@ window.customCards.push({
   name: "Scene Presets (more-info style)",
   description: "Scene presets for a light, light group or area.",
 });
-
-// --- Optional injection into the native light more-info dialog -------------
-// Disable with: window.scenePresetsMoreInfoDisableInject = true (before this loads).
-if (!window.scenePresetsMoreInfoDisableInject) (() => {
-  const TAG = "scene-presets-more-info";
-  const MARK = "data-scene-presets-injected";
-
-  const deepFind = (root, selector, depth = 0) => {
-    if (!root || depth > 25) return null;
-    const hit = root.querySelector?.(selector);
-    if (hit) return hit;
-    const children = root.querySelectorAll ? root.querySelectorAll("*") : [];
-    for (const el of children) {
-      if (el.shadowRoot) {
-        const found = deepFind(el.shadowRoot, selector, depth + 1);
-        if (found) return found;
-      }
-    }
-    return null;
-  };
-
-  const getHass = () => document.querySelector("home-assistant")?.hass;
-
-  let current; // { entityId, timer }
-
-  const cleanup = () => {
-    if (current) {
-      clearInterval(current.timer);
-      current.el?.remove();
-      current = undefined;
-    }
-  };
-
-  const mount = (entityId) => {
-    cleanup();
-    if (!entityId?.startsWith("light.")) return;
-
-    let tries = 0;
-    const attempt = setInterval(() => {
-      tries += 1;
-      const host = deepFind(document.querySelector("home-assistant")?.shadowRoot, "more-info-light");
-      if (!host?.shadowRoot) {
-        if (tries > 30) clearInterval(attempt); // give up after ~6s
-        return;
-      }
-      clearInterval(attempt);
-
-      const el = document.createElement(TAG);
-      el.setAttribute(MARK, "");
-      el.style.margin = "0 16px";
-      el.setView(window.scenePresetsMoreInfoConfig ?? {});
-      el.entityId = entityId;
-      el.hass = getHass();
-      host.shadowRoot.appendChild(el);
-
-      // Keep hass fresh and detect dialog close (host disconnected).
-      const timer = setInterval(() => {
-        if (!host.isConnected) return cleanup();
-        el.hass = getHass();
-        if (!el.isConnected) host.shadowRoot.appendChild(el); // survived a re-render?
-      }, 1000);
-      current = { entityId, el, timer };
-    }, 200);
-    current = { entityId, timer: attempt };
-  };
-
-  window.addEventListener("hass-more-info", (ev) => {
-    const entityId = ev.detail?.entityId;
-    if (entityId) mount(entityId);
-  });
-})();
