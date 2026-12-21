@@ -1,7 +1,7 @@
 /*
- * scene-presets-more-info
+ * scene-presets
  *
- * <scene-presets-more-info> element + Lovelace card ("custom:scene-presets-more-info-card")
+ * <scene-presets> element + Lovelace card ("custom:scene-presets-card")
  * that lists all presets from Hypfer/hass-scene_presets and applies them to a single
  * light / light group. Styled to sit alongside the native light more-info controls.
  */
@@ -9,7 +9,7 @@
 const DOMAIN = "scene_presets";
 const DATA_URL = "/assets/scene_presets/scene_presets.json";
 const IMG_BASE = "/assets/scene_presets/";
-const STORE_KEY = "scene-presets-more-info:options";
+const STORE_KEY = "scene-presets:options";
 
 const DEFAULT_OPTIONS = {
   mode: "static", // static | shuffle | smart_shuffle | dynamic
@@ -150,7 +150,7 @@ const STYLE = `
   .hidden { display: none !important; }
 `;
 
-class ScenePresetsMoreInfo extends HTMLElement {
+class ScenePresets extends HTMLElement {
   constructor() {
     super();
     this.attachShadow({ mode: "open" });
@@ -329,7 +329,7 @@ class ScenePresetsMoreInfo extends HTMLElement {
         await this._hass.callService(DOMAIN, "apply_preset", data);
       }
     } catch (err) {
-      console.error("scene-presets-more-info: service call failed", err);
+      console.error("scene-presets: service call failed", err);
     }
     setTimeout(() => this._fetchDynamic(), 500);
   }
@@ -566,14 +566,14 @@ class ScenePresetsMoreInfo extends HTMLElement {
   }
 }
 
-if (!customElements.get("scene-presets-more-info")) {
-  customElements.define("scene-presets-more-info", ScenePresetsMoreInfo);
+if (!customElements.get("scene-presets")) {
+  customElements.define("scene-presets", ScenePresets);
 }
 
 // --- Lovelace card wrapper -------------------------------------------------
-class ScenePresetsMoreInfoCard extends HTMLElement {
+class ScenePresetsCard extends HTMLElement {
   static getConfigElement() {
-    return document.createElement("scene-presets-more-info-card-editor");
+    return document.createElement("scene-presets-card-editor");
   }
   static getStubConfig(hass) {
     const light = Object.keys(hass?.states ?? {}).find((id) => id.startsWith("light."));
@@ -585,7 +585,7 @@ class ScenePresetsMoreInfoCard extends HTMLElement {
     if (!this._el) {
       const card = document.createElement("ha-card");
       card.style.padding = "0 16px";
-      this._el = document.createElement("scene-presets-more-info");
+      this._el = document.createElement("scene-presets");
       card.appendChild(this._el);
       this.appendChild(card);
     }
@@ -603,12 +603,12 @@ class ScenePresetsMoreInfoCard extends HTMLElement {
   }
 }
 
-if (!customElements.get("scene-presets-more-info-card")) {
-  customElements.define("scene-presets-more-info-card", ScenePresetsMoreInfoCard);
+if (!customElements.get("scene-presets-card")) {
+  customElements.define("scene-presets-card", ScenePresetsCard);
 }
 
 // --- Visual editor ----------------------------------------------------------
-class ScenePresetsMoreInfoCardEditor extends HTMLElement {
+class ScenePresetsCardEditor extends HTMLElement {
   setConfig(config) {
     this._config = config;
     this._render();
@@ -706,13 +706,13 @@ class ScenePresetsMoreInfoCardEditor extends HTMLElement {
   }
 }
 
-if (!customElements.get("scene-presets-more-info-card-editor")) {
-  customElements.define("scene-presets-more-info-card-editor", ScenePresetsMoreInfoCardEditor);
+if (!customElements.get("scene-presets-card-editor")) {
+  customElements.define("scene-presets-card-editor", ScenePresetsCardEditor);
 }
 
 window.customCards = window.customCards || [];
 window.customCards.push({
-  type: "scene-presets-more-info-card",
-  name: "Scene Presets (more-info style)",
+  type: "scene-presets-card",
+  name: "Scene Presets",
   description: "Scene presets for a light, light group or area.",
 });
